@@ -1,0 +1,4 @@
+#!/bin/sh
+# Optional git hook: runs local CI before every push.
+# Install: cp templates/local-ci/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+exec sh scripts/verify-local.sh
