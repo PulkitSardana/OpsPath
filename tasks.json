@@ -1,0 +1,937 @@
+{
+  "_comment": "Source of truth for the task board on opspath.sjapathway.com and for issues.json. level: good-first-issue | intermediate | advanced. track: ai | web | content | design. To claim a task, open an issue titled with its id. Set status to done in the same PR that ships the work. OpsPath never uses hosted CI workflows: checks run locally via scripts/verify-local.sh.",
+  "features": [
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare deployment templates",
+      "module": "lib/wrangler.js",
+      "summary": "Generates production-ready wrangler.jsonc for static sites, Workers and hybrids, with bindings, routes, cron triggers and a deploy checklist."
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase migration toolkit",
+      "module": "lib/migration.js",
+      "summary": "Lints SQL migrations for idempotency, locking, data loss and missing row level security, plus a safe migration template."
+    },
+    {
+      "id": "cicd",
+      "name": "Local CI/CD templates",
+      "module": "templates/local-ci/verify-local.sh",
+      "summary": "Verify scripts, git hooks and release scripts that run on your machine before every push and wrangler deploy. No hosted workflow files."
+    },
+    {
+      "id": "monitoring",
+      "name": "Monitoring & cron health",
+      "module": "lib/slo.js",
+      "summary": "Cron explainer, error budgets and burn rate, a production-readiness checklist and a heartbeat Worker for scheduled jobs."
+    },
+    {
+      "id": "site",
+      "name": "Site & platform",
+      "module": "site/",
+      "summary": "This live site, the task board, accessibility and the shared building blocks every tool uses."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "OPS-001",
+      "title": "Add a \"Download wrangler.jsonc\" button",
+      "body": "The generator shows the config with a copy button, but people also want the file. Add a download button that saves the current output with the right filename.\n\n**Acceptance criteria**\n- Downloads `wrangler.jsonc` for the config tab and `verify-local.sh` for the script tab\n- Uses a Blob URL that is revoked after download\n- Disabled while the form has validation errors",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-002",
+      "title": "Default the compatibility date to today",
+      "body": "The compatibility date field is hard-coded. Default it to today's date in UTC and warn when a chosen date is in the future or more than a year old.\n\n**Acceptance criteria**\n- Today's UTC date on first load\n- Warning text for future dates and dates older than 365 days\n- Unit test for the warning helper",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-003",
+      "title": "Document every generated wrangler field",
+      "body": "Write `docs/wrangler-fields.md` explaining each key the generator can emit: assets, routes, bindings, triggers, observability and compatibility flags.\n\n**Acceptance criteria**\n- One section per key with an example\n- Links to the official Wrangler configuration docs\n- Matches `lib/wrangler.js` output exactly",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-004",
+      "title": "Validate binding names are unique",
+      "body": "Two bindings with the same name across KV, D1 and R2 break at deploy time. Make `validateOptions` reject duplicates.\n\n**Acceptance criteria**\n- Duplicate names across all binding types produce one clear error\n- Test with a KV and D1 binding both named `DB`",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-005",
+      "title": "Add icons to the deploy type selector",
+      "body": "Static assets, Worker and Worker plus assets look identical in the dropdown. Replace it with three illustrated radio cards.\n\n**Acceptance criteria**\n- Original SVG icons, no third-party logos\n- Keyboard accessible radio group\n- Works at 390 px wide in both themes",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-006",
+      "title": "Static site template for single-page apps",
+      "body": "Add `templates/cloudflare/spa.wrangler.jsonc` using `single-page-application` not-found handling, with comments explaining when to use it.\n\n**Acceptance criteria**\n- Template parses as JSONC in the verify script\n- README links to it\n- Comment explains the difference from `404-page`",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-007",
+      "title": "Generate the Worker entry file too",
+      "body": "For Worker and hybrid types the config points at `src/index.ts`, which doesn't exist yet. Generate a typed starter entry with fetch, scheduled (when crons are set) and binding types.\n\n**Acceptance criteria**\n- `Env` interface lists every binding with the right type\n- Includes a `scheduled` handler only when crons exist\n- Type-checks with `tsc --noEmit` in a test fixture",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-008",
+      "title": "Environments: staging and production blocks",
+      "body": "Add an option to generate `env.staging` and `env.production` sections with separate names, routes and bindings.\n\n**Acceptance criteria**\n- Staging gets a `-staging` name suffix and its own domain\n- Bindings duplicated per environment with placeholder ids\n- Tests for the env output",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-009",
+      "title": "Secrets and vars section in the generator",
+      "body": "Let users list secret names and plain vars. Vars go into `vars`, secrets produce `wrangler secret put` commands in the checklist and a `.dev.vars.example`, never values.\n\n**Acceptance criteria**\n- No input field accepts secret values\n- `.dev.vars.example` lists names only\n- Test that output never contains an `=` followed by a value for secrets",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-010",
+      "title": "Parse and upgrade an existing wrangler.toml",
+      "body": "Paste an old `wrangler.toml` and convert it to `wrangler.jsonc`, flagging deprecated keys like `site` and `kv-namespaces` style fields.\n\n**Acceptance criteria**\n- Small TOML parser or vetted library\n- Lists every deprecated key with its replacement\n- Round-trip tests on 5 fictional configs",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-011",
+      "title": "Rate limiting and cache rules checklist",
+      "body": "Add a checklist section to the generator output for public Workers: rate limiting rules, cache headers for static assets and bot protections to consider.\n\n**Acceptance criteria**\n- Only appears for routes with a custom domain\n- Each item links to the relevant documentation page\n- Stored in `lib/` as data, not in the UI",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-012",
+      "title": "Explain a wrangler config in plain English",
+      "body": "Paste any wrangler config and get a section-by-section explanation. Build a deterministic explainer first, then an optional LLM pass for unusual keys.\n\n**Acceptance criteria**\n- Deterministic explainer covers every key the generator emits\n- LLM pass only runs on unknown keys and is clearly labelled\n- Bring-your-own key held in memory only\n- Account ids and other identifiers redacted before prompting",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-013",
+      "title": "Natural-language to wrangler config",
+      "body": "Let users describe a project (\"static site with a nightly cron and a KV cache\") and fill the generator form. The model outputs form values, which are validated by `validateOptions` before use.\n\n**Acceptance criteria**\n- Model output is JSON matching the options schema\n- Invalid output shows the validation errors, never a broken config\n- Eval set of 25 descriptions with expected options",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-014",
+      "title": "Guide: from static site to Worker with assets",
+      "body": "Write a guide that takes a static site on Workers assets and adds an API route with a Worker script, using the generator at each step.\n\n**Acceptance criteria**\n- Commands tested end to end on a fictional project\n- Covers the `ASSETS` binding and routing order\n- Under 1,500 words",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-015",
+      "title": "Custom domain DNS preflight checklist",
+      "body": "Before adding a custom domain, people trip on zones in another account or conflicting DNS records. Add a guided preflight checklist with explanations.\n\n**Acceptance criteria**\n- Covers zone ownership, existing CNAME/A records and certificate timing\n- Checklist state saved in localStorage\n- No network calls",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-016",
+      "title": "Design the generated-file viewer",
+      "body": "The output is a plain code block. Design a file viewer with a filename tab, line numbers, syntax colours and a diff highlight when inputs change.\n\n**Acceptance criteria**\n- Highlights changed lines for 1.5 s after each edit\n- Respects reduced motion\n- Readable at 390 px with horizontal scroll only inside the block",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-017",
+      "title": "Security headers template for static assets",
+      "body": "Add `templates/cloudflare/_headers` with safe defaults (HSTS, CSP starter, nosniff, Referrer-Policy) for sites served by Workers static assets, with comments on loosening CSP safely.\n\n**Acceptance criteria**\n- Template documented in the README\n- Verify script checks the file exists and has no syntax errors\n- Notes on testing CSP in report-only mode first",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-018",
+      "title": "Terraform module for Workers static sites",
+      "body": "Add `templates/terraform/workers-static-site` that provisions a Worker, custom domain and DNS with the Cloudflare Terraform provider, mirroring the wrangler template.\n\n**Acceptance criteria**\n- `terraform validate` passes in the local verify script when Terraform is installed\n- Variables documented, no secrets in defaults\n- README explains when to use Terraform vs wrangler",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-019",
+      "title": "Pages to Workers migration helper",
+      "body": "Many projects still use Pages. Build a tool that reads a pasted Pages config (build command, output dir, functions folder, headers and redirects files) and outputs the equivalent Workers assets setup.\n\n**Acceptance criteria**\n- Maps `_headers` and `_redirects` behaviour correctly\n- Lists anything that needs manual work\n- Tests with 4 fictional Pages projects",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-020",
+      "title": "Deploy log triage assistant",
+      "body": "Paste a failed `wrangler deploy` log and get the likely cause and fix. Start with a rules table of known errors, then add an LLM fallback constrained to suggest from documented causes.\n\n**Acceptance criteria**\n- At least 15 known error patterns with fixes\n- Logs are scrubbed of account ids, emails and tokens before any prompt\n- Eval on 20 fictional failing logs with expected causes",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-021",
+      "title": "Blue/green deploys with gradual rollouts",
+      "body": "Document and template a gradual rollout flow using Worker versions: upload a version, route a percentage of traffic, watch errors, then promote or roll back.\n\n**Acceptance criteria**\n- Shell script template using wrangler versions and deployments commands\n- Rollback is one command\n- Guide with a fictional walkthrough",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-022",
+      "title": "Durable Objects and Queues in the generator",
+      "body": "Extend the generator with Durable Object classes (with migrations) and Queue producers and consumers.\n\n**Acceptance criteria**\n- Correct `durable_objects` and `migrations` blocks\n- Queue consumer settings with batch size and retries\n- Tests for each new block",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-023",
+      "title": "Cost estimator with usage forecasting",
+      "body": "Estimate monthly Workers, KV, D1 and R2 costs from expected traffic, and forecast growth from a pasted series of daily request counts using a simple model.\n\n**Acceptance criteria**\n- Pricing table stored as dated data with a source link\n- Forecast uses linear or exponential fit with a confidence band\n- Clear note that estimates are not quotes",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-024",
+      "title": "Local CLI: opspath init",
+      "body": "Ship `bin/opspath.js init` that asks a few questions in the terminal and writes `wrangler.jsonc`, `scripts/verify-local.sh` and a starter entry file using `lib/wrangler.js`.\n\n**Acceptance criteria**\n- Interactive prompts with defaults, plus flags for non-interactive use\n- Refuses to overwrite files without `--force`\n- Tests run the CLI in a temp directory",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-025",
+      "title": "KV cache invalidation template",
+      "body": "Template and guide for a KV-backed read cache in a Worker with versioned keys, stale-while-revalidate and explicit purge on writes.\n\n**Acceptance criteria**\n- Worker template with tests using Miniflare\n- Explains KV eventual consistency honestly\n- Generator option to include it",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cloudflare",
+      "status": "open"
+    },
+    {
+      "id": "OPS-026",
+      "title": "Add line highlighting in the SQL input",
+      "body": "Findings show line numbers, but users have to count lines. Clicking a finding should scroll the textarea to that line and select it.\n\n**Acceptance criteria**\n- Click or Enter on a finding selects that line\n- Works for the first and last line\n- No layout shift",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-027",
+      "title": "Rule: CREATE TYPE without a guard",
+      "body": "Postgres has no `CREATE TYPE IF NOT EXISTS`. Add a rule that flags bare `CREATE TYPE` and suggests a `DO` block that checks `pg_type` first.\n\n**Acceptance criteria**\n- Rule id `create-type-idempotent`\n- Fix text shows the guarded pattern\n- Two tests",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-028",
+      "title": "Write the migration rules reference",
+      "body": "Document every linter rule in `docs/migration-rules.md`: why it matters, a failing example and the fix.\n\n**Acceptance criteria**\n- Matches the rule ids in `lib/migration.js`\n- Each example is checked by a test that runs the linter on it",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-029",
+      "title": "Rule: CREATE VIEW without OR REPLACE",
+      "body": "Bare `CREATE VIEW` fails on re-run. Add a rule and tests.\n\n**Acceptance criteria**\n- Flags `CREATE VIEW` but not `CREATE OR REPLACE VIEW`\n- Also flags `CREATE MATERIALIZED VIEW` without IF NOT EXISTS",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-030",
+      "title": "Rule: RENAME COLUMN breaks running code",
+      "body": "Renaming a column breaks the deployed app until the new code ships. Warn on `ALTER TABLE ... RENAME COLUMN` and suggest expand and contract.\n\n**Acceptance criteria**\n- New warn-level rule\n- Fix text explains the add, backfill, switch, drop sequence\n- Tests",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-031",
+      "title": "Rule: foreign keys without an index",
+      "body": "Foreign key columns without an index make deletes and joins slow. Detect `REFERENCES` columns in new tables with no matching `CREATE INDEX` in the same migration.\n\n**Acceptance criteria**\n- Handles inline and table-level foreign keys\n- Ignores columns that are the primary key\n- At least 4 tests",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-032",
+      "title": "RLS policy linter",
+      "body": "Policies like `using (true)` on a table with user data, or `for all` without `with check`, are common mistakes. Add policy-specific rules.\n\n**Acceptance criteria**\n- Flags `using (true)` for non-public reference tables\n- Flags `for all`/`for update` without `with check`\n- Suggests `(select auth.uid())` over bare `auth.uid()` for performance\n- Tests for each",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-033",
+      "title": "Multi-file migration ordering check",
+      "body": "Paste or drop a folder of migration files and check naming, ordering, duplicate timestamps and references to tables created in later files.\n\n**Acceptance criteria**\n- Accepts multiple files via drag and drop\n- Reports out-of-order dependencies with file names\n- Pure function with tests",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-034",
+      "title": "Generate a rollback script",
+      "body": "For each statement the linter understands, generate a best-effort down migration (drop created index, drop added column) and clearly mark statements that can't be reversed.\n\n**Acceptance criteria**\n- Irreversible statements listed, never silently skipped\n- Down script itself lints clean\n- Tests for 8 statement types",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-035",
+      "title": "Seed data template with fictional records",
+      "body": "Add `templates/supabase/seed.sql` with idempotent, clearly fictional seed rows and a script that loads them into a local Supabase instance.\n\n**Acceptance criteria**\n- Uses `on conflict do nothing`\n- All names and emails use example domains\n- Documented in the README",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-036",
+      "title": "Explain a migration to a reviewer",
+      "body": "Generate a short review summary of a migration: what changes, risk level, and what to watch during deploy. The linter output and SQL structure feed the prompt, never data values.\n\n**Acceptance criteria**\n- String literals are stripped before prompting, verified by a test\n- Summary references only findings that exist\n- Template fallback without AI",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-037",
+      "title": "Suggest RLS policies from a table definition",
+      "body": "Given a `CREATE TABLE` with an owner column, suggest select, insert, update and delete policies. Suggestions must lint clean before they are shown.\n\n**Acceptance criteria**\n- Covers owner-only and team-membership patterns\n- Every suggestion passes the policy linter\n- Eval set of 15 tables with reviewed expected policies",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-038",
+      "title": "Guide: zero-downtime column changes",
+      "body": "Write a guide on expand and contract for Postgres: adding required columns, renames and type changes without breaking a live app.\n\n**Acceptance criteria**\n- Worked example on a fictional invoices table\n- Each step has SQL that lints clean\n- Explains lock behaviour in plain language",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-039",
+      "title": "Design the migration risk report",
+      "body": "Design a report view that groups findings by blocking, warning and info, with a summary bar and copyable fixes.\n\n**Acceptance criteria**\n- Phone and desktop mockups in both themes\n- Status readable without colour\n- Implemented with existing tokens",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-040",
+      "title": "Export linter results as a Markdown PR comment",
+      "body": "Add an export that formats findings as a Markdown block ready to paste into a pull request description.\n\n**Acceptance criteria**\n- Grouped by severity with line numbers\n- Includes the score\n- Snapshot test of the output",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-041",
+      "title": "Rule: RLS enabled but no policies",
+      "body": "A table with row level security on and no policies is locked to everyone except the service role, which often surprises people. Add an info-level finding when a migration enables RLS on a new table but creates no policy for it.\n\n**Acceptance criteria**\n- Finding names the table and explains the effect\n- No finding when at least one policy exists in the same migration\n- Tests for both cases",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-042",
+      "title": "Real Postgres parser via WebAssembly",
+      "body": "The linter uses regex on normalised statements. Replace statement parsing with a Postgres parser compiled to WebAssembly, keeping rules working on the AST.\n\n**Acceptance criteria**\n- All existing tests pass on the AST version\n- Parser loads lazily and is under 1.5 MB\n- Fallback to regex mode if loading fails",
+      "level": "advanced",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-043",
+      "title": "Lock-level analyser",
+      "body": "For each statement, report which lock it takes (for example ACCESS EXCLUSIVE for most ALTER TABLE forms) and what that blocks, based on the Postgres documentation.\n\n**Acceptance criteria**\n- Lock table stored as data with doc references\n- Highlights statements that block reads\n- Tests for 12 statement types",
+      "level": "advanced",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-044",
+      "title": "Detect risky data migrations with a trained classifier",
+      "body": "Backfills like `update ... set` on large tables are risky. Train a small classifier on fictional labelled statements to score data-migration risk alongside the rules.\n\n**Acceptance criteria**\n- Synthetic dataset generator and labels committed\n- Model runs in the browser under 100 KB\n- Precision and recall compared with the rules-only baseline",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-045",
+      "title": "Schema drift explainer",
+      "body": "Paste two schema dumps (for example local and staging) and get a structured diff plus a plain-language explanation of what drifted and which migration likely caused it.\n\n**Acceptance criteria**\n- Deterministic structural diff first\n- LLM explanation only references diffed objects\n- Eval on 10 fictional drift cases",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-046",
+      "title": "Local migration test harness",
+      "body": "Template and script that start a local Supabase stack, apply all migrations twice to prove idempotency, run seed data and run a few RLS assertions.\n\n**Acceptance criteria**\n- Second apply must be a no-op or the script fails\n- RLS assertions run as anon and authenticated roles\n- Documented for use in `verify-local.sh`",
+      "level": "advanced",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-047",
+      "title": "Generate pgTAP tests for RLS policies",
+      "body": "From table and policy definitions, generate pgTAP tests that prove each role can and cannot do what the policies intend, for a human to review.\n\n**Acceptance criteria**\n- Generated tests run in the local harness\n- Covers anon, authenticated owner and authenticated non-owner\n- Reviewer checklist included with the output",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-048",
+      "title": "Edge Functions deploy template",
+      "body": "Template for Supabase Edge Functions with local serve, tests and a deploy script run after `verify-local.sh`, including secrets handled through the CLI.\n\n**Acceptance criteria**\n- No secrets in files; names only in `.env.example`\n- Local test runs against `supabase functions serve`\n- Guide with a fictional function",
+      "level": "advanced",
+      "track": "web",
+      "feature": "supabase",
+      "status": "open"
+    },
+    {
+      "id": "OPS-049",
+      "title": "Add a pre-commit hook template",
+      "body": "Add `templates/local-ci/pre-commit` that runs fast checks only (format and lint on staged files), keeping the full verify for pre-push.\n\n**Acceptance criteria**\n- Runs in under 10 seconds on a small project\n- Install instructions in the README\n- Exits non-zero on failure with a clear message",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-050",
+      "title": "Write \"Why local CI\" doc",
+      "body": "Explain the OpsPath approach: local verify scripts, git hooks and wrangler dry runs instead of hosted workflow files, including the trade-offs.\n\n**Acceptance criteria**\n- Covers speed, cost, secrets exposure and team discipline\n- Honest about what local checks can't catch\n- Linked from the README",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-051",
+      "title": "Colourised step output in verify-local.sh",
+      "body": "Make the verify template print each step with a coloured status and the time it took, falling back to plain text when output isn't a terminal.\n\n**Acceptance criteria**\n- Uses `tput` only when stdout is a TTY\n- Shows total time at the end\n- POSIX sh compatible (checked with `sh -n`)",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-052",
+      "title": "Shellcheck the templates",
+      "body": "Run shellcheck on every shell template when it's installed and fix what it finds.\n\n**Acceptance criteria**\n- `verify-local.sh` runs shellcheck if available and skips with a note if not\n- All templates pass\n- Notes any intentional exceptions inline",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-053",
+      "title": "Diagram the local release flow",
+      "body": "Draw a clear diagram of branch, verify, merge, deploy and rollback for the docs.\n\n**Acceptance criteria**\n- Original SVG, readable in light and dark\n- Under 20 KB\n- Alt text describes every step",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-054",
+      "title": "Secret scanner for the verify script",
+      "body": "The template's secret check is one regex. Replace it with a small Node script that checks common token shapes and high-entropy strings in tracked files, with an allowlist.\n\n**Acceptance criteria**\n- Allowlist file for false positives\n- Never prints the full matched value, only a masked preview\n- Tests with fictional secrets",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-055",
+      "title": "Affected-only test runs",
+      "body": "In a monorepo, run tests only for packages changed since `main`. Add a helper to the verify template that maps changed files to packages.\n\n**Acceptance criteria**\n- Works with npm workspaces\n- Falls back to all tests when the mapping is unclear\n- Tested on a fictional three-package repo",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-056",
+      "title": "Release script with changelog and tags",
+      "body": "Add `templates/local-ci/release.sh` that checks the tree is clean, runs verify, bumps the version, writes a changelog from commit messages and tags the release.\n\n**Acceptance criteria**\n- Refuses to run on a dirty tree or off `main`\n- Changelog grouped by commit type\n- Dry-run flag",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-057",
+      "title": "Docker image build and scan template",
+      "body": "Add a template that builds a small production image with a multi-stage Dockerfile and runs a local image scan when the scanner is installed.\n\n**Acceptance criteria**\n- Non-root user and pinned base image digest\n- Image size reported\n- Scan step skipped with a note if the tool isn't installed",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-058",
+      "title": "Commit message quality checker",
+      "body": "A commit-msg hook that scores messages for clarity (imperative mood, subject length, a reason in the body for large diffs), with an optional LLM suggestion for a better message.\n\n**Acceptance criteria**\n- Rule-based score works offline\n- LLM suggestion is opt-in and sends only the message and diff stats, never file contents\n- Tests for the rules",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-059",
+      "title": "Summarise a verify failure",
+      "body": "When `verify-local.sh` fails, offer a short explanation of the failing step and likely fixes, based on the captured output. Start with known patterns and add an optional LLM summary.\n\n**Acceptance criteria**\n- Output is redacted for paths under the home folder and anything secret-shaped\n- At least 10 known failure patterns\n- Works without AI",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-060",
+      "title": "Guide: setting up local CI on a new repo",
+      "body": "Step-by-step guide to adopt OpsPath's verify script, hooks and release script in a fresh project.\n\n**Acceptance criteria**\n- Tested on a fictional Node project from scratch\n- Includes troubleshooting for hooks not running\n- Under 1,200 words",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-061",
+      "title": "Generate the verify script for Python projects",
+      "body": "`generateVerifyScript` assumes npm. Add a Python flavour using a virtual environment, ruff and pytest.\n\n**Acceptance criteria**\n- Option in the generator UI\n- Script passes `sh -n`\n- Tests for both flavours",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-062",
+      "title": "Branching and release policy template",
+      "body": "Add a fill-in `templates/local-ci/RELEASING.md` describing feature branches, merging to dev, promoting to main, running verify and deploying with wrangler.\n\n**Acceptance criteria**\n- Matches the scripts in `templates/local-ci/`\n- Includes a rollback section\n- Written for small teams",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-063",
+      "title": "Reproducible builds check",
+      "body": "Add a verify step that builds twice in clean directories and compares output hashes, reporting files that differ.\n\n**Acceptance criteria**\n- Works for the static site build in this repo\n- Lists differing files with sizes\n- Documented limits",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-064",
+      "title": "Flaky test detector",
+      "body": "Run the test suite N times locally, record pass/fail per test and flag flaky ones, then cluster failure messages to suggest common causes.\n\n**Acceptance criteria**\n- Configurable runs, results saved as JSON\n- Clustering works offline\n- Optional LLM label for each cluster with redacted messages",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-065",
+      "title": "Dependency update assistant",
+      "body": "A local script that lists outdated dependencies, groups them by risk (patch, minor, major), runs verify after applying each group and reports which group broke.\n\n**Acceptance criteria**\n- Restores the lockfile when a group fails\n- Summary table at the end\n- No network calls beyond the package registry",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-066",
+      "title": "Release notes writer",
+      "body": "Turn the commits and merged changes since the last tag into user-facing release notes, grouped by feature, with a human review step before saving.\n\n**Acceptance criteria**\n- Input is commit subjects and changed file paths only\n- Output lists only changes that exist in the input, checked by a validator\n- Template fallback without AI",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-067",
+      "title": "Signed release artifacts",
+      "body": "Add signing of release archives with a local key and verification instructions, so users can check downloads.\n\n**Acceptance criteria**\n- Uses a standard signing tool, not custom crypto\n- Verify step documented and tested\n- Private keys never touch the repo",
+      "level": "advanced",
+      "track": "web",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-068",
+      "title": "Pre-deploy risk score",
+      "body": "Score a change before deploying from local signals: files touched, migrations present, test count change and config edits. Show the score with reasons and an optional plain-language summary.\n\n**Acceptance criteria**\n- Score is deterministic and unit tested\n- Optional summary uses only the computed signals\n- Threshold can block `release.sh` with an override flag",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "cicd",
+      "status": "open"
+    },
+    {
+      "id": "OPS-069",
+      "title": "Show local time next to UTC in more places",
+      "body": "The cron runs list shows both, but the budget and checklist don't mention timezones. Add the user's timezone name under the cron output.\n\n**Acceptance criteria**\n- Uses `Intl.DateTimeFormat().resolvedOptions().timeZone`\n- Shown once, not repeated per row",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-070",
+      "title": "Add 99.995% and custom targets to the nines table",
+      "body": "The nines table is fixed. Include 99.995% and highlight any custom target the user enters.\n\n**Acceptance criteria**\n- Custom target row appears when it isn't in the table\n- Formatting uses `formatMinutes`",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-071",
+      "title": "Write an incident runbook template",
+      "body": "Add `templates/monitoring/runbook.md` covering detection, triage, communication, mitigation and follow-up for a small serverless app.\n\n**Acceptance criteria**\n- Fill-in sections with examples from a fictional app\n- Linked from the readiness checklist",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-072",
+      "title": "Export readiness checklist as JSON",
+      "body": "The checklist exports Markdown. Add JSON export and import so teams can keep it in their repo.\n\n**Acceptance criteria**\n- Versioned format\n- Import validates ids and ignores unknown ones with a note\n- Test for round trip",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-073",
+      "title": "Design the uptime status badge",
+      "body": "Design a small status badge (operational, degraded, outage) that the monitoring dashboard can render for README files.\n\n**Acceptance criteria**\n- SVG generated from data, three states\n- Meets contrast in light and dark backgrounds\n- Under 2 KB each",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-074",
+      "title": "Cron: show a human-readable error position",
+      "body": "When a cron field is invalid, highlight which field is wrong in the field breakdown instead of only showing the message.\n\n**Acceptance criteria**\n- Invalid field box uses the error colour and an icon\n- Screen readers hear which field is wrong",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-075",
+      "title": "Heartbeat Worker: deployable template",
+      "body": "Turn `templates/monitoring/heartbeat-worker.ts` into a complete template with wrangler config, tests and a short guide.\n\n**Acceptance criteria**\n- Tests for missed-beat detection using a fake clock\n- Config generated by `lib/wrangler.js`\n- Alert payload documented",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-076",
+      "title": "Multi-window burn-rate alerts",
+      "body": "Add the multi-window, multi-burn-rate alerting approach to `lib/slo.js`: compute fast and slow window thresholds and show which alerts would fire.\n\n**Acceptance criteria**\n- Implements 1 h/5 min and 6 h/30 min pairs for a given SLO\n- Tests with fictional incident timelines\n- Explained in plain language in the UI",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-077",
+      "title": "Uptime log analyser",
+      "body": "Paste a CSV of check results (timestamp, status, latency) and get availability, incidents, MTTR and a latency percentile chart.\n\n**Acceptance criteria**\n- Handles 50,000 rows without freezing\n- Accessible SVG chart\n- Fictional sample CSV committed",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-078",
+      "title": "Cron overlap and collision checker",
+      "body": "Paste several cron schedules and see when they run at the same time in the next week, to spread out heavy jobs.\n\n**Acceptance criteria**\n- Timeline visual for 7 days\n- Lists collisions with times in UTC\n- Uses `nextRuns` with tests",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-079",
+      "title": "Anomaly detection on latency series",
+      "body": "Flag unusual latency spikes in a pasted series with a robust statistical baseline (rolling median and MAD), then optionally explain the spike pattern in words.\n\n**Acceptance criteria**\n- Detector works offline and is unit tested\n- Explanation never invents events not in the data\n- Sample series included",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-080",
+      "title": "Natural-language to cron",
+      "body": "Type \"every weekday at 9:30 in London\" and get a UTC cron expression, with the timezone conversion shown. The result is always parsed back with `describeCron` for confirmation.\n\n**Acceptance criteria**\n- Handles daylight saving by warning when the UTC time shifts\n- Model output must parse or an error is shown\n- Eval on 30 phrases",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-081",
+      "title": "Post-incident review drafter",
+      "body": "From a pasted incident timeline, draft a blameless post-incident review using the runbook headings, for a human to edit.\n\n**Acceptance criteria**\n- Prompt instructions enforce blameless language\n- Names and emails are redacted before prompting\n- Template fallback without AI",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-082",
+      "title": "Guide: picking an SLO for a side project",
+      "body": "Explain how to choose a realistic availability target, measure it and use the error budget calculator, without enterprise jargon.\n\n**Acceptance criteria**\n- Worked example with a fictional app\n- Explains why 100% is the wrong target\n- Under 1,000 words",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-083",
+      "title": "Design the monitoring dashboard",
+      "body": "Design the dashboard layout: uptime, error rate, cron health and budget burn, for phone and desktop.\n\n**Acceptance criteria**\n- Mockups in both themes\n- Empty and error states included\n- Uses existing tokens",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-084",
+      "title": "Route alerts to the right component",
+      "body": "Classify alert text into components (database, auth, edge, scheduled jobs) so the dashboard can group and route them. Start with keyword rules, then train a small text classifier on fictional alerts.\n\n**Acceptance criteria**\n- Labelled fictional dataset of 200 alerts committed\n- Classifier runs in the browser\n- Accuracy compared with the keyword baseline in the PR",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-085",
+      "title": "Monitoring dashboard Worker with D1",
+      "body": "Build the dashboard backend: a Worker that stores check results in D1, exposes a small JSON API and serves the dashboard UI as static assets.\n\n**Acceptance criteria**\n- Schema migration lints clean with the OpsPath linter\n- API has input validation and rate limiting\n- Local tests with Miniflare",
+      "level": "advanced",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-086",
+      "title": "Synthetic checks from scheduled Workers",
+      "body": "A scheduled Worker that runs configurable HTTP checks against your own endpoints, records status and latency, and feeds the heartbeat alerting.\n\n**Acceptance criteria**\n- Checks are defined in config for endpoints you own\n- Timeouts and retries configurable\n- Tests with mocked fetch",
+      "level": "advanced",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-087",
+      "title": "Alert noise reducer",
+      "body": "Group related alerts into incidents using time windows and text similarity, so one outage creates one notification.\n\n**Acceptance criteria**\n- Grouping logic unit tested on fictional alert streams\n- Similarity runs locally\n- Report shows alerts saved",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-088",
+      "title": "Forecast error-budget exhaustion",
+      "body": "Predict when the error budget will run out from the incident history so far, with a confidence range, and explain the forecast in a sentence.\n\n**Acceptance criteria**\n- Model choice documented and tested\n- Shows \"not enough data\" below a minimum\n- Never claims certainty",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-089",
+      "title": "OpenTelemetry export for Workers",
+      "body": "Template showing how to export traces and logs from a Worker to an OpenTelemetry-compatible collector, with sampling and cost notes.\n\n**Acceptance criteria**\n- Works with the Workers runtime\n- Sampling configurable\n- Guide with a fictional service",
+      "level": "advanced",
+      "track": "web",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-090",
+      "title": "Log query assistant",
+      "body": "Translate questions like \"errors from the billing route in the last hour\" into the query language of the log tool the user selects, and show the query before running anything.\n\n**Acceptance criteria**\n- Supports at least two query dialects\n- Never runs a query without confirmation\n- Eval on 25 questions",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "monitoring",
+      "status": "open"
+    },
+    {
+      "id": "OPS-091",
+      "title": "Remember the last demo tab and support deep links",
+      "body": "Store the selected tool in localStorage and support links like `#demo/sql`.\n\n**Acceptance criteria**\n- Deep links select the right tab\n- Invalid hashes fall back to the first tab\n- Back button works",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-092",
+      "title": "Arrow-key navigation for demo tabs",
+      "body": "Follow the ARIA tabs pattern with arrow keys, Home and End.\n\n**Acceptance criteria**\n- Roving tabindex\n- Visible focus\n- Tested with keyboard only",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-093",
+      "title": "Write CONTRIBUTING.md",
+      "body": "Contributor docs: setup, branch naming, running `npm run verify`, the no-hosted-CI house rule and how to claim tasks.\n\n**Acceptance criteria**\n- Mirrors the five steps on the site\n- Explains the verify script\n- Includes a code of conduct link",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-094",
+      "title": "Offline support with a service worker",
+      "body": "All tools run client-side, so make them work offline after the first visit.\n\n**Acceptance criteria**\n- Caches the app shell and `lib/`\n- Prompts to refresh when a new version is deployed\n- Task board shows a cached copy when offline",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-095",
+      "title": "Security headers for opspath.sjapathway.com",
+      "body": "Add a `_headers` file with a strict CSP, HSTS and friends, and confirm everything still works.\n\n**Acceptance criteria**\n- All tools and fonts still load\n- No inline scripts left outside the theme snippet, which gets a hash\n- Before and after header samples in the PR",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-096",
+      "title": "Accessibility audit and fixes",
+      "body": "Audit every tool and the board with keyboard, screen reader and automated checks, then fix the issues.\n\n**Acceptance criteria**\n- No critical axe violations\n- Live regions announce results once\n- Report in the PR",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-097",
+      "title": "Per-tool Open Graph images",
+      "body": "Design social preview images for each tool deep link.\n\n**Acceptance criteria**\n- 1200×630, under 120 KB each\n- Original artwork\n- Consistent with the globe hero",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-098",
+      "title": "In-browser model for the AI features",
+      "body": "Let AI explanations run fully locally with a small WebGPU model so configs and logs never leave the device.\n\n**Acceptance criteria**\n- Feature detection with clear requirements\n- Download size shown before starting\n- Same eval sets pass at an agreed threshold",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-099",
+      "title": "Plugin API for new tools",
+      "body": "Refactor the demo so each tool is a module that registers its tab, inputs and renderer, making new tools a single-file PR.\n\n**Acceptance criteria**\n- Existing four tools migrated\n- Docs for writing a tool\n- No change in behaviour, checked by screenshots",
+      "level": "advanced",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    },
+    {
+      "id": "OPS-100",
+      "title": "End-to-end tests run locally",
+      "body": "Add Playwright tests for each tool and the task board, run from `npm run verify:e2e`, with screenshots at 390 px and 1440 px in both themes.\n\n**Acceptance criteria**\n- Tests run locally only\n- Fails on horizontal scroll at 390 px\n- Screenshots saved to a gitignored folder",
+      "level": "advanced",
+      "track": "web",
+      "feature": "site",
+      "status": "open"
+    }
+  ]
+}
